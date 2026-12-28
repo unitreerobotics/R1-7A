@@ -98,10 +98,18 @@ class FourCameraMcapRecorder:
         if self.writer is not None:
             raise RuntimeError("An MCAP episode is already open")
 
-        self.episode_id += 1
+        # Another recorder may have used the next ID since we scanned the directory.
+        episode_id = self.episode_id + 1
+        while True:
+            path = os.path.join(self.task_dir, f"episode_{episode_id:04d}.mcap")
+            try:
+                self.file_handle = open(path, "xb")
+                break
+            except FileExistsError:
+                episode_id += 1
+        self.episode_id = episode_id
+        self.current_path = path
         self.item_id = -1
-        self.current_path = os.path.join(self.task_dir, f"episode_{self.episode_id:04d}.mcap")
-        self.file_handle = open(self.current_path, "wb")
         self.writer = self._writer_type(self.file_handle)
         self.writer.start()
 
