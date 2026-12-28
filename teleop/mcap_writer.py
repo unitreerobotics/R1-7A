@@ -294,15 +294,18 @@ class FourCameraMcapRecorder:
 
     def stop_episode(self) -> None:
         """Finalize and close the open episode, if any."""
-        if self.writer is not None:
-            self.writer.finish()
-            self.writer = None
-        if self.file_handle is not None:
-            self.file_handle.close()
-            self.file_handle = None
+        writer, handle = self.writer, self.file_handle
+        self.writer = None
+        self.file_handle = None
         self.frame_channel_id = None
         self.control_channel_id = None
         self.event_channel_id = None
+        try:
+            if writer is not None:
+                writer.finish()
+        finally:
+            if handle is not None:
+                handle.close()
 
     def delete_last_episode(self):
         """Delete the latest closed episode and return its ``(id, path)``.
